@@ -1,0 +1,1759 @@
+<!DOCTYPE html><html lang="zh-HK"><head><meta charset="UTF-8"><title>預覽內容</title><style>body{font-family:sans-serif;line-height:1.6;padding:1rem;color:#1f2937;background:#f0f0f0;}h1,h2,h3{font-weight:bold;margin-bottom:1rem;margin-top:1.5rem;}h1{font-size:2em;}h2{font-size:1.5em;}h3{font-size:1.17em;}p,ul,ol{margin-bottom:1rem;}ul,ol{padding-left:1.5rem;}a{color:#2563eb;}</style></head><body><!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>神樂祭典 Slot Machine</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&family=Yuji+Syuku&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.7.77/Tone.js"></script>
+    <style>
+        :root {
+            --bg-color: #1a1a1a;
+            --container-bg: #4a2c2a;
+            --reel-bg: #fdf6e3;
+            --text-color: #fdf6e3;
+            --accent-color: #e74c3c;
+            --button-bg: #c0392b;
+            --button-hover-bg: #e74c3c;
+            --border-color: #8c6f69;
+            --secondary-button-bg: #6b4a47;
+            --secondary-button-border: #4a2c2a;
+            --font-main: 'Noto Sans JP', sans-serif;
+            --font-title: 'Yuji Syuku', serif;
+            --gold-color: #ffd700;
+        }
+
+        body.theme-sengoku {
+            --container-bg: #2d3436;
+            --accent-color: #d63031;
+            --button-bg: #b71540;
+            --button-hover-bg: #e84118;
+            --border-color: #636e72;
+            --secondary-button-bg: #485460;
+            --secondary-button-border: #2d3436;
+        }
+
+        body.theme-egypt {
+            --container-bg: #1e272e;
+            --accent-color: #fbc531;
+            --button-bg: #c23616;
+            --button-hover-bg: #e84118;
+            --border-color: #485460;
+            --secondary-button-bg: #353b48;
+            --secondary-button-border: #1e272e;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            font-family: var(--font-main);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+            transition: background-color 0.5s;
+        }
+
+        #game-container {
+            position: relative;
+            background-color: var(--container-bg);
+            border-radius: 20px;
+            padding: 20px;
+            border: 5px solid var(--border-color);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.5), inset 0 0 15px rgba(0, 0, 0, 0.4);
+            width: 100%;
+            max-width: 750px;
+            text-align: center;
+            transition: background-color 0.5s, border-color 0.5s;
+        }
+
+        .title-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+        }
+
+        h1 {
+            font-family: var(--font-title);
+            color: var(--accent-color);
+            font-size: 2.5rem;
+            margin: 0;
+            margin-bottom: 15px;
+            text-shadow: 2px 2px 5px rgba(0, 0, 0, 0.7);
+            transition: color 0.5s;
+        }
+
+        #theme-switcher {
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 5px;
+            margin-bottom: 10px;
+        }
+
+        #theme-switcher svg {
+            width: 30px;
+            height: 30px;
+            fill: var(--text-color);
+            transition: transform 0.3s, fill 0.5s;
+        }
+
+        #theme-switcher:hover svg {
+            transform: rotate(90deg);
+        }
+
+        #machine-body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .paylines-container {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-self: stretch;
+        }
+
+        .payline-marker {
+            width: 30px;
+            height: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: bold;
+            color: var(--payline-color, #fff);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background-color: transparent;
+            border: none;
+        }
+
+        .payline-marker.highlight {
+            transform: scale(1.2);
+            text-shadow: 0 0 5px #fff;
+        }
+
+        .payline-number {
+            display: none;
+        }
+
+        .payline-dot {
+            width: 10px;
+            height: 10px;
+            background-color: var(--payline-color, #888);
+            border-radius: 50%;
+            display: block;
+            transition: all 0.3s;
+            opacity: 0.6;
+        }
+
+        .payline-marker.active .payline-dot {
+            opacity: 1;
+            transform: scale(1.3);
+            box-shadow: 0 0 8px var(--payline-color);
+        }
+
+        .payline-marker:hover .payline-dot,
+        .payline-marker.highlight .payline-dot {
+            display: none;
+        }
+
+        .payline-marker:hover .payline-number,
+        .payline-marker.highlight .payline-number {
+            display: block;
+        }
+
+        #reels-area {
+            position: relative;
+        }
+
+        #free-spins-display {
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: rgba(0, 0, 0, 0.7);
+            color: #ffd700;
+            padding: 5px 15px;
+            border-radius: 10px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            z-index: 10;
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+        }
+
+        #free-spins-display.visible {
+            opacity: 1;
+        }
+
+        #reels-container {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+            background-color: #2c1d1b;
+            padding: 15px;
+            border-radius: 10px;
+            border: 3px solid var(--border-color);
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.6);
+            transition: border-color 0.5s;
+        }
+
+        #payline-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .reel {
+            display: grid;
+            grid-template-rows: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .symbol {
+            background-color: var(--reel-bg);
+            border-radius: 8px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            aspect-ratio: 1 / 1;
+            transition: transform 0.1s ease, box-shadow 0.3s ease, opacity 0.2s ease;
+            box-shadow: 0 2px 3px rgba(0, 0, 0, 0.3);
+            padding: 8%;
+        }
+
+        .symbol svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        .reel.is-spinning .symbol {
+            transform: scale(0.95);
+            opacity: 0.75;
+        }
+
+        .symbol.win {
+            animation: win-pulse 0.8s infinite;
+        }
+
+        .symbol.jackpot-win {
+            animation: jackpot-pulse 0.5s infinite;
+        }
+
+        @keyframes win-pulse {
+            0% {
+                transform: scale(1);
+                box-shadow: 0 0 15px #ffd700;
+            }
+
+            50% {
+                transform: scale(1.15);
+                box-shadow: 0 0 25px #ff8c00;
+            }
+
+            100% {
+                transform: scale(1);
+                box-shadow: 0 0 15px #ffd700;
+            }
+        }
+
+        @keyframes jackpot-pulse {
+            0% {
+                transform: scale(1);
+                box-shadow: 0 0 20px 10px #fff, 0 0 40px 20px #ffd700;
+            }
+
+            50% {
+                transform: scale(1.2);
+                box-shadow: 0 0 30px 15px #fff, 0 0 60px 30px #ff8c00;
+            }
+
+            100% {
+                transform: scale(1);
+                box-shadow: 0 0 20px 10px #fff, 0 0 40px 20px #ffd700;
+            }
+        }
+
+        #controls-container {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+            align-items: center;
+        }
+
+        #jackpot-panel {
+            grid-column: 1 / 6;
+            margin: 10px 0;
+            background: linear-gradient(45deg, #2c1d1b, #4a2c2a);
+            border: 2px solid var(--gold-color);
+            box-shadow: 0 0 15px var(--gold-color);
+            animation: jackpot-glow 2s infinite;
+        }
+
+        #jackpot-panel p {
+            font-size: 2rem;
+            color: var(--gold-color);
+            text-shadow: 0 0 10px var(--gold-color);
+        }
+
+        @keyframes jackpot-glow {
+            0% {
+                box-shadow: 0 0 5px var(--gold-color);
+            }
+
+            50% {
+                box-shadow: 0 0 20px var(--gold-color);
+            }
+
+            100% {
+                box-shadow: 0 0 5px var(--gold-color);
+            }
+        }
+
+        .main-button-group {
+            grid-column: 1 / 6;
+        }
+
+        .display-panel {
+            background-color: #2c1d1b;
+            padding: 8px;
+            border-radius: 8px;
+            border: 2px solid var(--border-color);
+            box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.5);
+            transition: border-color 0.5s;
+        }
+
+        .bet-controls {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+        }
+
+        .bet-btn {
+            background: var(--secondary-button-bg);
+            border: 1px solid var(--border-color);
+            color: white;
+            font-size: 1.2rem;
+            font-weight: bold;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: background-color 0.2s, border-color 0.5s;
+        }
+
+        .bet-btn:hover {
+            background: var(--border-color);
+        }
+
+        .display-panel span {
+            display: block;
+            font-size: 0.8rem;
+            opacity: 0.8;
+            margin-bottom: 4px;
+        }
+
+        .display-panel p {
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin: 0;
+            color: #fff;
+        }
+
+        .main-button-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr 2fr 1fr;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .main-button-group button {
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: background-color 0.5s, transform 0.1s, box-shadow 0.2s, border-color 0.5s;
+            font-size: 1.5rem;
+        }
+
+        #autoplay-button,
+        #paytable-button,
+        #turbo-button {
+            background-color: var(--secondary-button-bg);
+            color: white;
+            border-bottom: 5px solid var(--secondary-button-border);
+        }
+
+        #turbo-button.active {
+            background-color: var(--accent-color);
+            color: white;
+            box-shadow: 0 0 10px var(--accent-color);
+        }
+
+        #spin-button {
+            background-color: var(--button-bg);
+            color: white;
+            font-family: var(--font-title);
+            border-bottom: 5px solid color-mix(in srgb, var(--button-bg) 70%, black);
+            text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.5);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        #spin-button:hover:not(:disabled) {
+            background-color: var(--button-hover-bg);
+        }
+
+        #spin-button:active:not(:disabled) {
+            transform: translateY(3px);
+            border-bottom-width: 2px;
+        }
+
+        #spin-button:disabled {
+            background-color: #777;
+            cursor: not-allowed;
+            opacity: 0.6;
+            border-bottom-color: #555;
+        }
+
+        .modal {
+            display: flex;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+            position: fixed;
+            z-index: 100;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0, 0, 0, 0.8);
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.visible {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-content {
+            background-color: var(--container-bg);
+            margin: auto;
+            padding: 20px;
+            border: 5px solid var(--border-color);
+            border-radius: 15px;
+            width: 90%;
+            max-width: 500px;
+            position: relative;
+            text-align: center;
+            transition: background-color 0.5s, border-color 0.5s, transform 0.3s ease;
+            transform: scale(0.9);
+        }
+
+        .modal.visible .modal-content {
+            transform: scale(1);
+        }
+
+        .close-button {
+            color: #aaa;
+            position: absolute;
+            top: 10px;
+            right: 20px;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        #paytable-content {
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        #paytable-grid {
+            display: grid;
+            grid-template-columns: 80px 1fr;
+            gap: 15px;
+            text-align: left;
+        }
+
+        .paytable-symbol {
+            width: 80px;
+            height: 80px;
+            background: var(--reel-bg);
+            border-radius: 8px;
+            padding: 5px;
+        }
+
+        .paytable-payouts p {
+            margin: 0;
+            font-size: 1rem;
+        }
+
+        .paytable-payouts span {
+            font-weight: bold;
+            color: #ffd700;
+        }
+
+        .gamble-button,
+        .autoplay-option-btn,
+        #message-ok-btn {
+            font-size: 1.5rem;
+            padding: 10px 20px;
+            margin: 5px;
+            border: none;
+            color: white;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        #gamble-card {
+            width: 100px;
+            height: 150px;
+            background-color: #fff;
+            border-radius: 10px;
+            margin: 20px auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 5rem;
+            font-weight: bold;
+            border: 3px solid #000;
+        }
+
+        #gamble-red {
+            background-color: #c0392b;
+        }
+
+        #gamble-black {
+            background-color: #2c3e50;
+        }
+
+        #gamble-collect {
+            background-color: #27ae60;
+        }
+
+        .autoplay-option-btn {
+            width: 80px;
+            background-color: var(--secondary-button-bg);
+        }
+
+        #message-ok-btn {
+            background-color: #27ae60;
+        }
+
+        .autoplay-settings {
+            margin-top: 15px;
+            text-align: left;
+        }
+
+        .autoplay-settings label {
+            margin-right: 15px;
+        }
+
+        #bonus-content {
+            height: 80vh;
+            max-height: 500px;
+            width: 95%;
+            max-width: 600px;
+        }
+
+        #bonus-game-area {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, #4ca1af 0%, #2c3e50 100%);
+            border: 10px solid #6b4a47;
+            border-radius: 10px;
+            overflow: hidden;
+            box-sizing: border-box;
+        }
+
+        .bonus-fish {
+            position: absolute;
+            width: 80px;
+            height: auto;
+            cursor: pointer;
+            transition: transform 0.2s;
+            will-change: transform;
+        }
+
+        .bonus-fish:hover {
+            transform: scale(1.1) !important;
+        }
+
+        .bonus-fish svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+            filter: drop-shadow(2px 2px 3px rgba(0, 0, 0, 0.4));
+        }
+
+        #bonus-scoop {
+            position: absolute;
+            width: 80px;
+            height: 80px;
+            border: 5px solid #4a2c2a;
+            border-radius: 50%;
+            background-color: rgba(253, 246, 227, 0.5);
+            pointer-events: none;
+            transform: translate(-50%, -50%);
+        }
+
+        #bonus-info {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 1.2rem;
+            color: #fff;
+            text-shadow: 1px 1px 3px #000;
+            background-color: rgba(0, 0, 0, 0.5);
+            padding: 5px 15px;
+            border-radius: 10px;
+            z-index: 20;
+        }
+
+        @keyframes swim1 {
+            0% {
+                transform: translateX(-100px) scaleX(-1);
+            }
+
+            20% {
+                transform: translateX(20%) translateY(-20px) rotate(10deg) scaleX(-1);
+            }
+
+            40% {
+                transform: translateX(40%) translateY(10px) rotate(-10deg) scaleX(-1);
+            }
+
+            60% {
+                transform: translateX(60%) translateY(-15px) rotate(8deg) scaleX(-1);
+            }
+
+            80% {
+                transform: translateX(80%) translateY(5px) rotate(-8deg) scaleX(-1);
+            }
+
+            100% {
+                transform: translateX(calc(100% + 100px)) scaleX(-1);
+            }
+        }
+
+        @keyframes swim1-rtl {
+            0% {
+                transform: translateX(calc(100% + 100px));
+            }
+
+            20% {
+                transform: translateX(80%) translateY(-20px) rotate(10deg);
+            }
+
+            40% {
+                transform: translateX(60%) translateY(10px) rotate(-10deg);
+            }
+
+            60% {
+                transform: translateX(40%) translateY(-15px) rotate(8deg);
+            }
+
+            80% {
+                transform: translateX(20%) translateY(5px) rotate(-8deg);
+            }
+
+            100% {
+                transform: translateX(-100px);
+            }
+        }
+
+        @keyframes swim2 {
+            0% {
+                transform: translateX(-100px) rotate(5deg) scaleX(-1);
+            }
+
+            50% {
+                transform: translateX(50%) translateY(30px) rotate(-5deg) scaleX(-1);
+            }
+
+            100% {
+                transform: translateX(calc(100% + 100px)) rotate(5deg) scaleX(-1);
+            }
+        }
+
+        @keyframes swim2-rtl {
+            0% {
+                transform: translateX(calc(100% + 100px)) rotate(5deg);
+            }
+
+            50% {
+                transform: translateX(50%) translateY(30px) rotate(-5deg);
+            }
+
+            100% {
+                transform: translateX(-100px) rotate(5deg);
+            }
+        }
+
+        #big-win-display {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background-color: rgba(0, 0, 0, 0.7);
+            color: var(--gold-color);
+            text-shadow: 0 0 20px var(--gold-color);
+            font-size: 4rem;
+            font-family: var(--font-title);
+            z-index: 20;
+            opacity: 0;
+            transform: scale(0.5);
+            transition: opacity 0.3s, transform 0.3s;
+            pointer-events: none;
+        }
+
+        #big-win-display.visible {
+            opacity: 1;
+            transform: scale(1);
+        }
+    </style>
+</head>
+<body>
+    <main id="game-container">
+        <header class="title-container">
+            <h1 id="game-title">神樂祭典</h1>
+            <button id="theme-switcher" type="button" title="切換主題">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.25a.75.75 0 0 1 .75.75v3a.75.75 0 0 1-1.5 0v-3a.75.75 0 0 1 .75-.75Zm0 15a.75.75 0 0 1 .75.75v3a.75.75 0 0 1-1.5 0v-3a.75.75 0 0 1 .75-.75Zm6.066-11.51a.75.75 0 0 1 .04 1.06l-2.122 2.12a.75.75 0 0 1-1.06-1.06l2.12-2.122a.75.75 0 0 1 1.022-.04Zm-9.192 9.19a.75.75 0 0 1 0 1.06l-2.12 2.122a.75.75 0 0 1-1.06-1.06l2.12-2.12a.75.75 0 0 1 1.06 0Zm11.51 2.324a.75.75 0 0 1-1.06-.04l-2.12-2.122a.75.75 0 0 1 1.06-1.06l2.122 2.12a.75.75 0 0 1-.04 1.062ZM5.75 4.69a.75.75 0 0 1 1.06 0l2.12 2.122a.75.75 0 1 1-1.06 1.06L5.75 5.75a.75.75 0 0 1 0-1.06Zm15 7.56a.75.75 0 0 1-.75.75h-3a.75.75 0 0 1 0-1.5h3a.75.75 0 0 1 .75.75Zm-15 0a.75.75 0 0 1-.75.75h-3a.75.75 0 0 1 0-1.5h3a.75.75 0 0 1 .75.75ZM12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10Z"/></svg>
+            </button>
+        </header>
+
+        <section id="machine-body" role="region" aria-labelledby="game-title">
+            <div id="paylines-left" class="paylines-container"></div>
+            <div id="reels-area">
+                <div id="reels-container"></div>
+                <canvas id="payline-canvas"></canvas>
+                <div id="free-spins-display" aria-live="polite"></div>
+                <div id="big-win-display" aria-live="assertive"><p id="big-win-text"></p></div>
+            </div>
+            <div id="paylines-right" class="paylines-container"></div>
+        </section>
+
+        <section id="controls-container" role="region" aria-label="遊戲控制">
+            <div class="display-panel">
+                <span>CREDIT</span>
+                <p id="credit-display">100</p>
+            </div>
+            <div class="display-panel">
+                <span>線數</span>
+                <div class="bet-controls">
+                    <button class="bet-btn" id="decrease-lines" type="button" aria-label="減少線數">-</button>
+                    <p id="lines-display">30</p>
+                    <button class="bet-btn" id="increase-lines" type="button" aria-label="增加線數">+</button>
+                </div>
+            </div>
+            <div class="display-panel">
+                <span>每線賭注</span>
+                <div class="bet-controls">
+                    <button class="bet-btn" id="decrease-bet" type="button" aria-label="減少每線賭注">-</button>
+                    <p id="bet-display">1</p>
+                    <button class="bet-btn" id="increase-bet" type="button" aria-label="增加每線賭注">+</button>
+                </div>
+            </div>
+            <div class="display-panel">
+                <span>總注</span>
+                <p id="total-bet-display">30</p>
+            </div>
+            <div class="display-panel">
+                <span>WIN</span>
+                <p id="win-display">0</p>
+            </div>
+
+            <div id="jackpot-panel" class="display-panel">
+                <span>累積大獎 JACKPOT</span>
+                <p id="jackpot-display">10000</p>
+            </div>
+
+            <div class="main-button-group">
+                <button id="autoplay-button" type="button">自動</button>
+                <button id="turbo-button" type="button" aria-label="極速模式">⚡️</button>
+                <button id="spin-button" type="button">SPIN</button>
+                <button id="paytable-button" type="button">賠率表</button>
+            </div>
+        </section>
+    </main>
+
+    <div id="paytable-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="paytable-title">
+        <div id="paytable-content" class="modal-content">
+            <button id="close-paytable" class="close-button" type="button" aria-label="關閉賠率表">&times;</button>
+            <h2 id="paytable-title">賠率表</h2>
+            <div id="paytable-grid"></div>
+        </div>
+    </div>
+
+    <div id="gamble-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="gamble-title">
+        <div id="gamble-content" class="modal-content">
+            <h2 id="gamble-title">搏一搏</h2>
+            <p>獎金: <span id="gamble-win-amount">0</span></p>
+            <div id="gamble-card" aria-live="polite">?</div>
+            <p>紅 或 黑?</p>
+            <div>
+                <button id="gamble-red" class="gamble-button" type="button">紅</button>
+                <button id="gamble-black" class="gamble-button" type="button">黑</button>
+            </div>
+            <button id="gamble-collect" class="gamble-button" type="button">收錢</button>
+        </div>
+    </div>
+
+    <div id="bonus-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="bonus-title">
+        <div id="bonus-content" class="modal-content">
+            <button id="close-bonus" class="close-button" type="button" aria-label="關閉獎金遊戲">&times;</button>
+            <h2 id="bonus-title">撈金魚!</h2>
+            <div id="bonus-game-area" aria-label="撈金魚遊戲區域">
+                <div id="bonus-scoop" aria-hidden="true"></div>
+                <div id="bonus-info" aria-live="polite">時間: <span id="bonus-timer">15</span> | 金魚: <span id="bonus-score">0</span></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="autoplay-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="autoplay-title">
+        <div id="autoplay-content" class="modal-content">
+            <h2 id="autoplay-title">自動旋轉</h2>
+            <p>選擇旋轉次數:</p>
+            <div>
+                <button class="autoplay-option-btn" data-count="10" type="button">10</button>
+                <button class="autoplay-option-btn" data-count="25" type="button">25</button>
+                <button class="autoplay-option-btn" data-count="50" type="button">50</button>
+                <button class="autoplay-option-btn" data-count="Infinity" type="button">∞</button>
+            </div>
+            <div class="autoplay-settings">
+                <label for="stop-on-big-win">
+                    <input type="checkbox" id="stop-on-big-win"> 贏得大獎時停止
+                </label>
+                <label for="stop-on-bonus">
+                    <input type="checkbox" id="stop-on-bonus"> 進入獎金遊戲時停止
+                </label>
+            </div>
+            <button id="cancel-autoplay" class="gamble-button" type="button">取消</button>
+        </div>
+    </div>
+
+    <div id="message-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="message-title">
+        <div id="message-content" class="modal-content">
+            <h2 id="message-title"></h2>
+            <p id="message-text"></p>
+            <button id="message-ok-btn" type="button">好</button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- DOM Elements ---
+            const domElements = {
+                body: document.body,
+                gameTitle: document.getElementById('game-title'),
+                reelsContainer: document.getElementById('reels-container'),
+                spinButton: document.getElementById('spin-button'),
+                creditDisplay: document.getElementById('credit-display'),
+                betDisplay: document.getElementById('bet-display'),
+                winDisplay: document.getElementById('win-display'),
+                decreaseBetBtn: document.getElementById('decrease-bet'),
+                increaseBetBtn: document.getElementById('increase-bet'),
+                canvas: document.getElementById('payline-canvas'),
+                paylinesLeft: document.getElementById('paylines-left'),
+                paylinesRight: document.getElementById('paylines-right'),
+                freeSpinsDisplay: document.getElementById('free-spins-display'),
+                paytableModal: document.getElementById('paytable-modal'),
+                paytableButton: document.getElementById('paytable-button'),
+                closePaytableButton: document.getElementById('close-paytable'),
+                paytableGrid: document.getElementById('paytable-grid'),
+                linesDisplay: document.getElementById('lines-display'),
+                decreaseLinesBtn: document.getElementById('decrease-lines'),
+                increaseLinesBtn: document.getElementById('increase-lines'),
+                totalBetDisplay: document.getElementById('total-bet-display'),
+                autoplayButton: document.getElementById('autoplay-button'),
+                gambleModal: document.getElementById('gamble-modal'),
+                gambleWinAmount: document.getElementById('gamble-win-amount'),
+                gambleCard: document.getElementById('gamble-card'),
+                gambleRedBtn: document.getElementById('gamble-red'),
+                gambleBlackBtn: document.getElementById('gamble-black'),
+                gambleCollectBtn: document.getElementById('gamble-collect'),
+                bonusModal: document.getElementById('bonus-modal'),
+                closeBonusButton: document.getElementById('close-bonus'),
+                bonusGameArea: document.getElementById('bonus-game-area'),
+                bonusScoop: document.getElementById('bonus-scoop'),
+                bonusTimerDisplay: document.getElementById('bonus-timer'),
+                bonusScoreDisplay: document.getElementById('bonus-score'),
+                autoplayModal: document.getElementById('autoplay-modal'),
+                messageModal: document.getElementById('message-modal'),
+                messageTitle: document.getElementById('message-title'),
+                messageText: document.getElementById('message-text'),
+                messageOkBtn: document.getElementById('message-ok-btn'),
+                themeSwitcher: document.getElementById('theme-switcher'),
+                jackpotDisplay: document.getElementById('jackpot-display'),
+                turboButton: document.getElementById('turbo-button'),
+                bigWinDisplay: document.getElementById('big-win-display'),
+                bigWinText: document.getElementById('big-win-text'),
+                autoplayStopOnBigWin: document.getElementById('stop-on-big-win'),
+                autoplayStopOnBonus: document.getElementById('stop-on-bonus'),
+            };
+            const ctx = domElements.canvas.getContext('2d');
+
+            // --- Sound Effects ---
+            const sounds = {
+                click: new Tone.Synth({ oscillator: { type: "sine" }, envelope: { attack: 0.005, decay: 0.1, sustain: 0.3, release: 1 } }).toDestination(),
+                spin: new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.005, decay: 0.2, sustain: 0 } }).toDestination(),
+                win: new Tone.Synth({ oscillator: { type: "triangle" }, envelope: { attack: 0.005, decay: 0.2, sustain: 0.3, release: 1 } }).toDestination(),
+                bigWin: new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth" }, envelope: { attack: 0.01, decay: 0.5, sustain: 0.2, release: 0.5 } }).toDestination(),
+                bonus: new Tone.Synth({ oscillator: { type: "sawtooth" }, envelope: { attack: 0.01, decay: 0.5, sustain: 0.5, release: 1 } }).toDestination(),
+                theme: new Tone.Synth({ oscillator: { type: "fmsine" }, envelope: { attack: 0.01, decay: 0.3, sustain: 0.1, release: 0.5 } }).toDestination(),
+                scoop: new Tone.MembraneSynth({ pitchDecay: 0.01, octaves: 10, oscillator: { type: 'sine' }, envelope: { attack: 0.001, decay: 0.4, sustain: 0.01, release: 1.4, attackCurve: 'exponential' } }).toDestination(),
+                jackpot: new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth" }, envelope: { attack: 0.1, decay: 0.2, sustain: 0.5, release: 1 } }).toDestination(),
+            };
+            function playSound(sound, note = 'C4', duration = '8n') {
+                if (Tone.context.state !== 'running') { Tone.context.resume(); }
+                if (sound === sounds.spin) {
+                    sound.triggerAttackRelease("8n");
+                } else {
+                    sound.triggerAttackRelease(note, duration);
+                }
+            }
+            
+            // --- Weighted Symbol Generation ---
+            // Helper function to create a weighted array from a weight object
+            function createWeightedArray(weights) {
+                const array = [];
+                for (const symbol in weights) {
+                    for (let i = 0; i < weights[symbol]; i++) {
+                        array.push(symbol);
+                    }
+                }
+                return array;
+            }
+
+            // --- Illustrator-Grade Common Symbols ---
+            const COMMON_LETTER_SYMBOLS = {
+                'A': `<svg viewBox="0 0 100 100"><defs><linearGradient id="gradA" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#FFD700"/><stop offset="100%" stop-color="#FFA500"/></linearGradient><filter id="glowA"><feGaussianBlur stdDeviation="2.5" result="coloredBlur"/><feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><text x="50" y="80" font-family="'Yuji Syuku', serif" font-size="90" fill="url(#gradA)" text-anchor="middle" stroke="#613400" stroke-width="4" stroke-linejoin="round" filter="url(#glowA)">A</text></svg>`,
+                'K': `<svg viewBox="0 0 100 100"><defs><linearGradient id="gradK" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#e74c3c"/><stop offset="100%" stop-color="#c0392b"/></linearGradient></defs><text x="50" y="80" font-family="'Yuji Syuku', serif" font-size="90" fill="url(#gradK)" text-anchor="middle" stroke="#4a2c2a" stroke-width="4" stroke-linejoin="round">K</text></svg>`,
+                'Q': `<svg viewBox="0 0 100 100"><defs><linearGradient id="gradQ" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#3498db"/><stop offset="100%" stop-color="#2980b9"/></linearGradient></defs><text x="50" y="80" font-family="'Yuji Syuku', serif" font-size="90" fill="url(#gradQ)" text-anchor="middle" stroke="#1c4866" stroke-width="4" stroke-linejoin="round">Q</text></svg>`,
+                'J': `<svg viewBox="0 0 100 100"><defs><linearGradient id="gradJ" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#2ecc71"/><stop offset="100%" stop-color="#27ae60"/></linearGradient></defs><text x="50" y="80" font-family="'Yuji Syuku', serif" font-size="90" fill="url(#gradJ)" text-anchor="middle" stroke="#165b33" stroke-width="4" stroke-linejoin="round">J</text></svg>`,
+            };
+
+            const COMMON_LETTER_PAYOUTS = {
+                'A': { 3: 5, 4: 15, 5: 80 },
+                'K': { 3: 4, 4: 12, 5: 60 },
+                'Q': { 3: 3, 4: 8, 5: 40 },
+                'J': { 3: 2, 4: 5, 5: 30 },
+            };
+
+            const THEMES = {
+                kagura: {
+                    name: "神樂祭典",
+                    className: 'default',
+                    wild: 'maneki-neko',
+                    scatter: 'torii',
+                    bonus: 'koinobori',
+                    symbols: {
+                        'maneki-neko': `<svg viewBox="0 0 100 100"><defs><radialGradient id="cat-body" cx="50%" cy="80%" r="70%"><stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#e0e0e0"/></radialGradient><filter id="cat-shadow"><feDropShadow dx="2" dy="4" stdDeviation="2" flood-color="#000000" flood-opacity="0.3"/></filter></defs><g filter="url(#cat-shadow)"><path d="M30 95 C 10 75, 15 45, 40 35 L 60 35 C 85 45, 90 75, 70 95 Z" fill="url(#cat-body)"/><path d="M70 55 C 75 45, 88 45, 88 55 L 83 75 C 78 80, 68 80, 68 75 Z" fill="url(#cat-body)" stroke="#a67c52" stroke-width="3"/><circle cx="50" cy="45" r="25" fill="url(#cat-body)"/><path d="M30 30 A 20 20 0 0 1 20 15 L 40 25 Z" fill="#f0a0a0"/><path d="M70 30 A 20 20 0 0 0 80 15 L 60 25 Z" fill="#f0a0a0"/><circle cx="42" cy="45" r="2.5" fill="#4a2c2a"/><circle cx="58" cy="45" r="2.5" fill="#4a2c2a"/><path d="M48 53 C 50 55, 52 55, 54 53" stroke="#4a2c2a" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M30 65 Q 50 70, 70 65" fill="#e74c3c" stroke="#c0392b" stroke-width="2"/><circle cx="50" cy="73" r="8" fill="#ffd700" stroke="#f1c40f" stroke-width="2"/><text x="50" y="78" text-anchor="middle" font-size="10" fill="#4a2c2a">福</text></g></svg>`,
+                        koinobori: `<svg viewBox="0 0 100 100"><defs><linearGradient id="koinobori-grad" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#2980b9"/><stop offset="50%" stop-color="#3498db"/><stop offset="100%" stop-color="#85c1e9"/></linearGradient><filter id="koinobori-shadow"><feDropShadow dx="3" dy="3" stdDeviation="2" flood-color="#000" flood-opacity="0.4"/></filter></defs><g filter="url(#koinobori-shadow)"><path d="M10 20 Q 40 0, 60 25 T 90 30 L 90 70 Q 60 65, 40 80 T 10 70 Z" fill="url(#koinobori-grad)" stroke="#1f618d" stroke-width="2"/><circle cx="25" cy="45" r="6" fill="#fff" stroke="#000" stroke-width="1"/><circle cx="25" cy="45" r="3" fill="#000"/><path d="M40 35 C 45 30, 50 30, 55 35" stroke="#fff" opacity="0.8" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M45 50 C 50 45, 55 45, 60 50" stroke="#fff" opacity="0.8" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M50 65 C 55 60, 60 60, 65 65" stroke="#fff" opacity="0.8" stroke-width="3" fill="none" stroke-linecap="round"/></g></svg>`,
+                        torii: `<svg viewBox="0 0 100 100"><defs><linearGradient id="torii-grad-new" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#e74c3c"/><stop offset="100%" stop-color="#96281b"/></linearGradient><linearGradient id="torii-wood" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#c0392b"/><stop offset="100%" stop-color="#e74c3c"/></linearGradient><filter id="torii-shadow"><feDropShadow dx="4" dy="4" stdDeviation="2" flood-color="#000" flood-opacity="0.5"/></filter></defs><g filter="url(#torii-shadow)" stroke="#4a2c2a" stroke-width="3" stroke-linejoin="round"><path d="M5 25 L 95 25 C 95 25, 90 10, 50 10 C 10 10, 5 25, 5 25 Z" fill="url(#torii-grad-new)"/><rect x="20" y="25" width="10" height="65" fill="url(#torii-wood)" rx="3"/><rect x="70" y="25" width="10" height="65" fill="url(#torii-wood)" rx="3"/><rect x="15" y="65" width="70" height="8" fill="url(#torii-grad-new)" rx="3"/></g></svg>`,
+                        girl: `<svg viewBox="0 0 100 100"><defs><pattern id="kimono-pattern" patternUnits="userSpaceOnUse" width="10" height="10"><circle cx="5" cy="5" r="1.5" fill="#f1948a"/></pattern><radialGradient id="hair-shine" cx="60%" cy="20%" r="50%"><stop offset="0%" stop-color="#5d4037"/><stop offset="100%" stop-color="#2c3e50"/></radialGradient></defs><g><path d="M25 60 L 15 95 H 85 L 75 60 H 25 Z" fill="url(#kimono-pattern)" stroke="#a93226" stroke-width="2"/><rect x="25" y="60" width="50" height="80" fill="#e74c3c"/><path d="M35 70 H 65 V 82 H 35 Z" fill="#f39c12" stroke="#e67e22" stroke-width="2"/><circle cx="50" cy="40" r="22" fill="#fde4cf"/><path d="M30 35 A 25 25 0 0 1 70 35 A 25 25 0 0 0 30 35" fill="url(#hair-shine)"/><path d="M50 15 m -7,0 a 7,7 0 1,0 14,0" fill="#e74c3c" stroke="#c0392b" stroke-width="1"/><circle cx="42" cy="42" r="2.5" fill="#4a2c2a"/><circle cx="58" cy="42" r="2.5" fill="#4a2c2a"/><path d="M48 50 Q 50 52, 52 50" stroke="#c0392b" stroke-width="1.5" fill="none" stroke-linecap="round"/></g></svg>`,
+                        tengu: `<svg viewBox="0 0 100 100"><defs><linearGradient id="tengu-grad-new" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#e74c3c" /><stop offset="100%" stop-color="#943126" /></linearGradient></defs><g stroke-width="3" stroke="#4a2c2a"><path fill="url(#tengu-grad-new)" d="M20,30 C20,30 30,20 50,20 C70,20 80,30 80,30 L85,60 L70,85 L30,85 L15,60 Z" /><path fill="#fde4cf" d="M38 48 A 5 5 0 1 1 37.9 48 M62 48 A 5 5 0 1 1 61.9 48" /><path fill="none" stroke-linejoin="round" d="M40 40 L 25 35 M60 40 L 75 35" stroke-width="4"/><path fill="url(#tengu-grad-new)" d="M50 55 L 50 75" stroke-linecap="round" stroke-width="5"/></g></svg>`,
+                        lantern: `<svg viewBox="0 0 100 100"><defs><radialGradient id="lantern-glow-new" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fef9e7" /><stop offset="70%" stop-color="#f8c471" /><stop offset="100%" stop-color="#e74c3c" /></radialGradient><filter id="lantern-light"><feGaussianBlur in="SourceGraphic" stdDeviation="3" /></filter></defs><g stroke-width="4" stroke="#4a2c2a"><path d="M30 10 H 70 Q 95 50, 70 90 H 30 Q 5 50, 30 10 Z" fill="url(#lantern-glow-new)" filter="url(#lantern-light)"/><path d="M30 10 H 70 Q 95 50, 70 90 H 30 Q 5 50, 30 10 Z" fill="url(#lantern-glow-new)"/><path fill="none" d="M20 35 H 80 M20 65 H 80" stroke-width="3"/><path fill="#4a2c2a" d="M45 5 H 55 V 10 H 45 Z M45 90 H 55 V 95 H 45 Z" /></g></svg>`,
+                        ...COMMON_LETTER_SYMBOLS
+                    },
+                    payouts: {
+                        'girl': { 3: 50, 4: 500, 5: 5000 }, 'tengu': { 3: 30, 4: 250, 5: 2000 }, 'maneki-neko': { 3: 25, 4: 200, 5: 1500 }, 'koinobori': { 3: 15, 4: 75, 5: 500 }, 'lantern': { 3: 10, 4: 50, 5: 300 }, 'torii': { 3: 2, 4: 10, 5: 50 },
+                        ...COMMON_LETTER_PAYOUTS
+                    },
+                    // This weighted array makes high-value symbols rarer, making the game harder.
+                    weightedSymbols: createWeightedArray({
+                        'girl': 2, 'tengu': 3, 'maneki-neko': 4, 'koinobori': 5, 'lantern': 8, 'torii': 8, 'A': 10, 'K': 15, 'Q': 20, 'J': 25
+                    }),
+                },
+                sengoku: {
+                    name: "戰國風雲", className: 'theme-sengoku', wild: 'shogun', scatter: 'castle', bonus: 'katana',
+                    symbols: {
+                        'shogun': `<svg viewBox="0 0 100 100"><defs><linearGradient id="shogun-grad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#c0392b"/><stop offset="100%" stop-color="#7b241c"/></linearGradient><linearGradient id="shogun-gold" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#f1c40f"/><stop offset="100%" stop-color="#f39c12"/></linearGradient></defs><g stroke="#17202a" stroke-width="2"><path d="M20 85 L 50 100 L 80 85 V 55 L 50 25 L 20 55 Z" fill="url(#shogun-grad)"/><path d="M50 25 L 35 45 H 65 Z M 25 55 L 45 60 V 80 L 25 75 Z M 75 55 L 55 60 V 80 L 75 75 Z" fill="url(#shogun-gold)"/><path d="M50 5 L 20 25 L 50 45 L 80 25 Z" fill="url(#shogun-gold)"/></g></svg>`,
+                        'castle': `<svg viewBox="0 0 100 100"><defs><linearGradient id="wall-grad" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#f2f3f4"/><stop offset="100%" stop-color="#bdc3c7"/></linearGradient><linearGradient id="roof-grad" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#34495e"/><stop offset="100%" stop-color="#2c3e50"/></linearGradient></defs><g stroke="#2c3e50" stroke-width="1.5"><path d="M15 95 H 85 V 70 L 75 60 H 25 L 15 70 Z" fill="url(#wall-grad)"/><path d="M25 60 H 75 V 40 L 65 30 H 35 L 25 40 Z" fill="url(#wall-grad)"/><path d="M35 30 H 65 V 15 L 50 5 L 35 15 Z" fill="url(#roof-grad)"/><rect x="45" y="75" width="10" height="20" fill="#6b4a47"/></g></svg>`,
+                        'katana': `<svg viewBox="0 0 100 100"><defs><linearGradient id="blade-grad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#ffffff"/><stop offset="50%" stop-color="#bdc3c7"/><stop offset="100%" stop-color="#7f8c8d"/></linearGradient><linearGradient id="hilt-grad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#34495e"/><stop offset="100%" stop-color="#2c3e50"/></linearGradient></defs><g stroke-linecap="round" stroke-linejoin="round"><path d="M10 90 L 90 10" fill="url(#blade-grad)" stroke="#7f8c8d" stroke-width="3"/><path d="M10 70 L 30 90 M 20 90 L 10 80" fill="url(#hilt-grad)" stroke="#2c3e50" stroke-width="4"/><circle cx="30" cy="70" r="8" fill="#f1c40f"/></g></svg>`,
+                        'kamon': `<svg viewBox="0 0 100 100"><defs><linearGradient id="kamon-grad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#566573"/><stop offset="100%" stop-color="#2c3e50"/></linearGradient></defs><g><circle cx="50" cy="50" r="40" fill="url(#kamon-grad)" stroke="#1C2833" stroke-width="3"/><circle cx="50" cy="50" r="30" fill="none" stroke="#bdc3c7" stroke-width="2"/><path d="M50 30 L 65 50 L 50 70 L 35 50 Z" fill="#bdc3c7"/></g></svg>`,
+                        'shuriken': `<svg viewBox="0 0 100 100"><defs><linearGradient id="shuriken-grad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#abb2b9"/><stop offset="50%" stop-color="#566573"/><stop offset="100%" stop-color="#2c3e50"/></linearGradient></defs><path fill="url(#shuriken-grad)" d="M50 5 L 60 40 L 95 50 L 60 60 L 50 95 L 40 60 L 5 50 L 40 40 Z" stroke="#17202a" stroke-width="2"/></svg>`,
+                        'ninja': `<svg viewBox="0 0 100 100"><defs><linearGradient id="ninja-grad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#4a4a4a"/><stop offset="100%" stop-color="#2c3e50"/></linearGradient></defs><g><path d="M50 95 C 80 70, 80 50, 60 30 L 40 30 C 20 50, 20 70, 50 95 Z" fill="url(#ninja-grad)"/><path d="M40 30 A 20 20 0 0 1 60 30 L 50 45 Z" fill="url(#ninja-grad)"/><rect x="35" y="40" width="30" height="10" fill="#c0392b"/><circle cx="42" cy="45" r="3" fill="white"/><circle cx="58" cy="45" r="3" fill="white"/></g></svg>`,
+                        ...COMMON_LETTER_SYMBOLS
+                    },
+                    payouts: {
+                        'shogun': { 3: 50, 4: 600, 5: 6000 }, 'castle': { 3: 5, 4: 20, 5: 100 }, 'katana': { 3: 25, 4: 200, 5: 1000 }, 'kamon': { 3: 15, 4: 100, 5: 800 }, 'ninja': { 3: 12, 4: 80, 5: 600 }, 'shuriken': { 3: 10, 4: 50, 5: 200 },
+                        ...COMMON_LETTER_PAYOUTS
+                    },
+                    weightedSymbols: createWeightedArray({
+                        'shogun': 3, 'katana': 4, 'kamon': 5, 'ninja': 6, 'shuriken': 8, 'castle': 8, 'A': 12, 'K': 16, 'Q': 19, 'J': 19
+                    }),
+                },
+                egypt: {
+                    name: "古埃及之謎",
+                    className: 'theme-egypt',
+                    wild: 'pharaoh',
+                    scatter: 'pyramid',
+                    bonus: 'eye-of-horus',
+                    symbols: {
+                        'pharaoh': `<svg viewBox="0 0 100 100"><defs><linearGradient id="pharaoh-gold-new" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#f9d71c"/><stop offset="100%" stop-color="#c6a600"/></linearGradient><linearGradient id="pharaoh-blue-new" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#005f73"/><stop offset="100%" stop-color="#0a9396"/></linearGradient><filter id="pharaoh-shadow"><feDropShadow dx="2" dy="3" stdDeviation="2" flood-color="#000" flood-opacity="0.4"/></filter></defs><g filter="url(#pharaoh-shadow)"><path d="M 50 12 L 15 45 L 20 90 H 80 L 85 45 Z" fill="url(#pharaoh-gold-new)"/><path d="M 50 12 L 22 45 L 26 90 H 34 L 38 47 Z" fill="url(#pharaoh-blue-new)"/><path d="M 50 12 L 44 46 L 46 90 H 54 L 56 46 Z" fill="url(#pharaoh-blue-new)"/><path d="M 50 12 L 78 45 L 74 90 H 66 L 62 47 Z" fill="url(#pharaoh-blue-new)"/><path d="M 40 48 C 40 58, 60 58, 60 48 C 65 63, 35 63, 40 48" fill="#e0ac69"/><path d="M 40 73 Q 50 83, 60 73" fill="#e0ac69"/><g stroke="black" stroke-width="1.5"><path d="M 38 58 L 48 55 L 38 52 Z" fill="white"/><circle cx="42" cy="55" r="2" fill="black"/><path d="M 62 58 L 52 55 L 62 52 Z" fill="white"/><circle cx="58" cy="55" r="2" fill="black"/><path d="M 35 58 L 50 62 M 65 58 L 50 62"/></g><path d="M 45 78 L 55 78 L 52 95 L 48 95 Z" fill="url(#pharaoh-gold-new)"/><rect x="46" y="82" width="8" height="3" fill="url(#pharaoh-blue-new)"/><rect x="46" y="88" width="8" height="3" fill="url(#pharaoh-blue-new)"/><g fill="#c0392b"><path d="M 50 30 C 55 25, 55 20, 50 15 C 45 20, 45 25, 50 30 Z"/></g></g></svg>`,
+                        'pyramid': `<svg viewBox="0 0 100 100"><defs><linearGradient id="sand" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#f39c12"/><stop offset="100%" stop-color="#d35400"/></linearGradient><linearGradient id="sky" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#e67e22"/><stop offset="100%" stop-color="#d35400"/></linearGradient></defs><rect width="100" height="100" fill="url(#sky)"/><circle cx="80" cy="20" r="10" fill="#f1c40f"/><path d="M10 90 L 50 20 L 90 90 Z" fill="url(#sand)" stroke="#873600" stroke-width="2"/><path d="M10 90 H 90" stroke="#873600" stroke-width="4"/></svg>`,
+                        'eye-of-horus': `<svg viewBox="0 0 100 100"><defs><filter id="eye-glow"><feGaussianBlur stdDeviation="3.5" result="coloredBlur"/><feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><g fill="none" stroke="#f1c40f" stroke-width="5" stroke-linecap="round" filter="url(#eye-glow)"><path d="M20 50 Q 50 20, 80 50"/><path d="M20 50 Q 50 80, 80 50"/><circle cx="50" cy="50" r="10" fill="#3498db"/><path d="M50 60 L 40 80"/><path d="M80 50 L 90 60"/></g></svg>`,
+                        'anubis': `<svg viewBox="0 0 100 100"><g stroke="#1C2833" stroke-width="2"><path d="M50 95 L 40 60 H 60 Z" fill="#f1c40f"/><path d="M40 60 L 30 40 L 50 30 L 70 40 L 60 60 Z" fill="#2c3e50"/><path d="M45 35 L 40 25 M 55 35 L 60 25" stroke-width="3" stroke="#f1c40f"/><circle cx="45" cy="45" r="3" fill="red"/><circle cx="55" cy="45" r="3" fill="red"/></g></svg>`,
+                        'scarab': `<svg viewBox="0 0 100 100"><defs><radialGradient id="scarab-shell" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#2980b9"/><stop offset="100%" stop-color="#1a5276"/></radialGradient></defs><g stroke="#154360" stroke-width="2"><ellipse cx="50" cy="50" rx="30" ry="40" fill="url(#scarab-shell)"/><path d="M50 10 V 90"/><path d="M30 20 L 20 10 M 70 20 L 80 10"/><path d="M30 80 L 20 90 M 70 80 L 80 90"/><path d="M25 40 L 15 40 M 75 40 L 85 40"/><path d="M25 60 L 15 60 M 75 60 L 85 60"/></g></svg>`,
+                        'ankh': `<svg viewBox="0 0 100 100"><g stroke="#f39c12" stroke-width="8" fill="none" stroke-linecap="round"><path d="M50 35 V 90"/><path d="M30 60 H 70"/><circle cx="50" cy="25" r="15"/></g></svg>`,
+                        ...COMMON_LETTER_SYMBOLS
+                    },
+                    payouts: {
+                        'pharaoh': { 3: 50, 4: 800, 5: 8000 }, 'pyramid': { 3: 5, 4: 20, 5: 100 }, 'eye-of-horus': { 3: 25, 4: 250, 5: 2000 }, 'anubis': { 3: 20, 4: 150, 5: 1000 }, 'scarab': { 3: 15, 4: 100, 5: 750 }, 'ankh': { 3: 10, 4: 50, 5: 400 },
+                        ...COMMON_LETTER_PAYOUTS
+                    },
+                    weightedSymbols: createWeightedArray({
+                        'pharaoh': 2, 'eye-of-horus': 4, 'anubis': 5, 'scarab': 6, 'ankh': 8, 'pyramid': 8, 'A': 12, 'K': 16, 'Q': 19, 'J': 20
+                    }),
+                }
+            };
+
+            const FISH_SVGS = [
+                `<svg viewBox="0 0 100 60"><defs><radialGradient id="fish-grad-orange" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#ffc947"/><stop offset="80%" stop-color="#f39c12"/><stop offset="100%" stop-color="#e67e22"/></radialGradient></defs><path d="M 20 30 C 5 45, 5 15, 20 0 C 40 -15, 70 10, 70 30 C 70 50, 40 75, 20 50 C 5 40, 5 20, 20 30 Z" fill="url(#fish-grad-orange)" stroke="#c0392b" stroke-width="1.5"/><path d="M 70 30 Q 95 10, 85 30 Q 100 50, 70 30 Z" fill="url(#fish-grad-orange)" stroke="#c0392b" stroke-width="1.5"/><circle cx="25" cy="22" r="4" fill="#fff"/><circle cx="26" cy="22" r="2" fill="#2c3e50"/></svg>`,
+                `<svg viewBox="0 0 110 70"><defs><radialGradient id="fish-grad-red" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#ecf0f1"/></radialGradient></defs><path d="M 25 35 C 5 55, 5 15, 25 5 C 50 -15, 75 20, 75 35 C 75 50, 50 85, 25 65 C 5 55, 5 25, 25 35 Z" fill="url(#fish-grad-red)" stroke="#34495e" stroke-width="1.5"/><path d="M 75 35 Q 100 10, 90 35 Q 110 60, 75 35 Z" fill="url(#fish-grad-red)" stroke="#34495e" stroke-width="1.5"/><path d="M 30 15 A 20 15 0 0 1 50 20" fill="#e74c3c" opacity="0.9"/><path d="M 50 50 A 15 15 0 0 1 65 55" fill="#e74c3c" opacity="0.9"/><circle cx="30" cy="25" r="4" fill="#fff"/><circle cx="31" cy="25" r="2" fill="#2c3e50"/></svg>`,
+                `<svg viewBox="0 0 100 65"><defs><radialGradient id="fish-grad-black" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#4a4a4a"/><stop offset="100%" stop-color="#2c3e50"/></radialGradient></defs><path d="M 22 32 C 2 52, 2 12, 22 2 C 45 -18, 72 12, 72 32 C 72 52, 45 82, 22 62 C 2 52, 2 22, 22 32 Z" fill="url(#fish-grad-black)" stroke="#1d2a38" stroke-width="1.5"/><path d="M 72 32 Q 97 7, 87 32 Q 102 57, 72 32 Z" fill="url(#fish-grad-black)" stroke="#1d2a38" stroke-width="1.5"/><circle cx="28" cy="20" r="7" fill="#34495e"/><circle cx="28" cy="20" r="5" fill="#ecf0f1" opacity="0.8"/><circle cx="29" cy="20" r="2" fill="#2c3e50"/></svg>`
+            ];
+
+            const SAVE_KEY = 'kaguraSlotSaveData';
+
+            let currentTheme = THEMES.kagura;
+            let WILD_SYMBOL = currentTheme.wild;
+            let SCATTER_SYMBOL = currentTheme.scatter;
+            let BONUS_SYMBOL = currentTheme.bonus;
+            let SYMBOL_KEYS = Object.keys(currentTheme.symbols);
+
+            const REEL_COUNT = 5;
+            const ROW_COUNT = 3;
+            const FREE_SPINS_AWARD = 10;
+            const BIG_WIN_MULTIPLIER = 15;
+
+            const PAYLINES = [
+                [1, 1, 1, 1, 1], [0, 0, 0, 0, 0], [2, 2, 2, 2, 2], [0, 1, 2, 1, 0], [2, 1, 0, 1, 2], [0, 0, 1, 2, 2], [2, 2, 1, 0, 0], [1, 0, 0, 0, 1], [1, 2, 2, 2, 1], [0, 1, 0, 1, 0], [1, 2, 1, 2, 1], [2, 1, 2, 1, 2], [0, 0, 2, 0, 0], [2, 2, 0, 2, 2], [1, 0, 1, 0, 1], [1, 2, 1, 0, 1], [0, 1, 1, 1, 0], [2, 1, 1, 1, 2], [0, 2, 0, 2, 0], [2, 0, 2, 0, 2], [1, 1, 0, 1, 1], [1, 1, 2, 1, 1], [0, 2, 2, 2, 0], [2, 0, 0, 0, 2], [0, 1, 2, 2, 2], [2, 1, 0, 0, 0], [1, 0, 2, 0, 1], [1, 2, 0, 2, 1], [0, 2, 1, 2, 0], [2, 0, 1, 0, 2]
+            ];
+            const PAYLINE_COLORS = [
+                '#e6194B', '#3cb44b', '#ffe119', '#4363d8', '#f58231', '#911eb4', '#42d4f4', '#f032e6', '#bfef45', '#fabed4', '#469990', '#dcbeff', '#9A6324', '#fffac8', '#800000', '#aaffc3', '#808000', '#ffd8b1', '#000075', '#a9a9a9', '#e6beff', '#ff4500', '#32CD32', '#1E90FF', '#FF1493', '#FFD700', '#ADFF2F', '#7B68EE', '#FF6347', '#40E0D0'
+            ];
+
+            let credits = 1000;
+            let betAmount = 1;
+            let activeLines = 30;
+            let isSpinning = false;
+            let reelSymbols = [];
+            let paylineMarkers = [];
+            let freeSpinsRemaining = 0;
+            let autoplayCount = 0;
+            let currentWin = 0;
+            let jackpot = 10000;
+            let isTurbo = false;
+            const themeKeys = Object.keys(THEMES);
+            let currentThemeIndex = 0;
+
+            // --- Save/Load Functions ---
+            function saveState() {
+                const gameState = {
+                    credits,
+                    jackpot,
+                    betAmount,
+                    activeLines,
+                    currentThemeIndex,
+                };
+                try {
+                    localStorage.setItem(SAVE_KEY, JSON.stringify(gameState));
+                } catch (e) {
+                    console.error("無法儲存遊戲進度:", e);
+                }
+            }
+
+            function loadState() {
+                try {
+                    const savedState = localStorage.getItem(SAVE_KEY);
+                    if (savedState) {
+                        const gameState = JSON.parse(savedState);
+                        credits = gameState.credits ?? 1000;
+                        jackpot = gameState.jackpot ?? 10000;
+                        betAmount = gameState.betAmount ?? 1;
+                        activeLines = gameState.activeLines ?? 30;
+                        currentThemeIndex = gameState.currentThemeIndex ?? 0;
+                        
+                        // Apply loaded theme without animation
+                        applyTheme(currentThemeIndex, false);
+                    }
+                } catch (e) {
+                    console.error("無法讀取遊戲進度:", e);
+                    // If loading fails, just use default values
+                }
+            }
+
+            function init() {
+                domElements.reelsContainer.innerHTML = '';
+                reelSymbols = [];
+                SYMBOL_KEYS = Object.keys(currentTheme.symbols);
+                for (let i = 0; i < REEL_COUNT; i++) {
+                    const reel = document.createElement('div');
+                    reel.className = 'reel';
+                    reelSymbols[i] = [];
+                    for (let j = 0; j < ROW_COUNT; j++) {
+                        const symbol = document.createElement('div');
+                        setRandomSymbol(symbol);
+                        reel.appendChild(symbol);
+                        reelSymbols[i][j] = symbol;
+                    }
+                    domElements.reelsContainer.appendChild(reel);
+                }
+                createPaylineMarkers();
+                buildPaytable();
+                updateDisplays();
+                resizeCanvas();
+                saveState(); // Save initial state
+            }
+
+            function createPaylineMarkers() {
+                domElements.paylinesLeft.innerHTML = '';
+                domElements.paylinesRight.innerHTML = '';
+                paylineMarkers = [];
+                for (let i = 0; i < PAYLINES.length; i++) {
+                    const marker = document.createElement('button');
+                    const color = PAYLINE_COLORS[i % PAYLINE_COLORS.length];
+                    marker.className = 'payline-marker';
+                    marker.type = 'button';
+                    marker.innerHTML = `<span class="payline-number">${i + 1}</span><span class="payline-dot"></span>`;
+                    marker.style.setProperty('--payline-color', color);
+                    marker.setAttribute('aria-label', `顯示線路 ${i + 1}`);
+
+                    marker.addEventListener('mouseover', () => { if (!isSpinning) { clearPaylines(); drawPayline(i, 5); } });
+                    marker.addEventListener('mouseout', () => { if (!isSpinning) clearPaylines(); });
+                    marker.addEventListener('focus', () => { if (!isSpinning) { clearPaylines(); drawPayline(i, 5); } });
+                    marker.addEventListener('blur', () => { if (!isSpinning) clearPaylines(); });
+
+                    if (i < 15) {
+                        domElements.paylinesLeft.appendChild(marker);
+                    } else {
+                        domElements.paylinesRight.appendChild(marker);
+                    }
+                    paylineMarkers.push(marker);
+                }
+            }
+
+            function setRandomSymbol(symbolElement) {
+                // Use the weighted list to make winning harder
+                const weightedList = currentTheme.weightedSymbols;
+                const key = weightedList[Math.floor(Math.random() * weightedList.length)];
+                
+                const symbolData = currentTheme.symbols[key];
+                symbolElement.innerHTML = symbolData;
+                const svgElement = symbolElement.querySelector('svg');
+                if (svgElement) {
+                    svgElement.setAttribute('aria-label', key);
+                }
+                symbolElement.className = `symbol`;
+                symbolElement.dataset.symbol = key;
+            }
+
+            function resizeCanvas() {
+                const containerRect = domElements.reelsContainer.getBoundingClientRect();
+                domElements.canvas.width = containerRect.width;
+                domElements.canvas.height = containerRect.height;
+                domElements.paylinesLeft.style.height = `${containerRect.height}px`;
+                domElements.paylinesRight.style.height = `${containerRect.height}px`;
+            }
+
+            function clearPaylines() {
+                ctx.clearRect(0, 0, domElements.canvas.width, domElements.canvas.height);
+            }
+
+            function getSymbolCenter(reelIdx, rowIdx) {
+                const symbolEl = reelSymbols[reelIdx][rowIdx];
+                const containerRect = domElements.reelsContainer.getBoundingClientRect();
+                const symbolRect = symbolEl.getBoundingClientRect();
+                return {
+                    x: symbolRect.left - containerRect.left + symbolRect.width / 2,
+                    y: symbolRect.top - containerRect.top + symbolRect.height / 2
+                };
+            }
+
+            function drawPayline(lineIndex, winningReelsCount) {
+                const linePath = PAYLINES[lineIndex];
+                ctx.beginPath();
+                const startPoint = getSymbolCenter(0, linePath[0]);
+                ctx.moveTo(startPoint.x, startPoint.y);
+                for (let i = 1; i < winningReelsCount; i++) {
+                    const point = getSymbolCenter(i, linePath[i]);
+                    ctx.lineTo(point.x, point.y);
+                }
+                ctx.strokeStyle = PAYLINE_COLORS[lineIndex % PAYLINE_COLORS.length];
+                ctx.lineWidth = 5;
+                ctx.lineCap = 'round';
+                ctx.shadowColor = 'black';
+                ctx.shadowBlur = 10;
+                ctx.stroke();
+                ctx.shadowColor = 'transparent';
+            }
+
+            function updateDisplays() {
+                domElements.creditDisplay.textContent = Math.floor(credits);
+                domElements.betDisplay.textContent = betAmount;
+                domElements.linesDisplay.textContent = activeLines;
+                domElements.totalBetDisplay.textContent = betAmount * activeLines;
+                domElements.jackpotDisplay.textContent = Math.floor(jackpot).toLocaleString();
+
+                paylineMarkers.forEach((marker, index) => {
+                    marker.classList.toggle('active', index < activeLines);
+                    marker.setAttribute('aria-pressed', index < activeLines);
+                });
+
+                if (freeSpinsRemaining > 0) {
+                    domElements.freeSpinsDisplay.textContent = `免費旋轉: ${freeSpinsRemaining}`;
+                    domElements.freeSpinsDisplay.classList.add('visible');
+                    domElements.spinButton.textContent = "免費轉";
+                } else if (autoplayCount > 0) {
+                    const displayCount = autoplayCount === Infinity ? '∞' : autoplayCount;
+                    domElements.freeSpinsDisplay.textContent = `自動旋轉: ${displayCount}`;
+                    domElements.freeSpinsDisplay.classList.add('visible');
+                    domElements.spinButton.textContent = "停止";
+                } else {
+                    domElements.freeSpinsDisplay.classList.remove('visible');
+                    domElements.spinButton.textContent = "SPIN";
+                }
+            }
+            
+            function animateWinAmount(startAmount, endAmount, duration) {
+                let startTime = null;
+                const element = domElements.winDisplay;
+
+                function animation(currentTime) {
+                    if (!startTime) startTime = currentTime;
+                    const progress = Math.min((currentTime - startTime) / duration, 1);
+                    const currentAmount = Math.floor(progress * (endAmount - startAmount) + startAmount);
+                    element.textContent = currentAmount.toLocaleString();
+                    if (progress < 1) {
+                        requestAnimationFrame(animation);
+                    }
+                }
+                requestAnimationFrame(animation);
+            }
+
+            function changeBet(amount) {
+                if (isSpinning || freeSpinsRemaining > 0 || autoplayCount > 0) return;
+                const newBet = betAmount + amount;
+                if (newBet > 0 && newBet <= 100) {
+                    betAmount = newBet;
+                    playSound(sounds.click, 'C4');
+                    updateDisplays();
+                    saveState();
+                }
+            }
+
+            function changeLines(amount) {
+                if (isSpinning || freeSpinsRemaining > 0 || autoplayCount > 0) return;
+                const newLines = activeLines + amount;
+                if (newLines > 0 && newLines <= 30) {
+                    activeLines = newLines;
+                    playSound(sounds.click, 'E4');
+                    updateDisplays();
+                    saveState();
+                }
+            }
+
+            async function handleSpin() {
+                if (autoplayCount > 0 && isSpinning) {
+                    autoplayCount = 0;
+                    updateDisplays();
+                    return;
+                }
+
+                const totalBet = betAmount * activeLines;
+                if (isSpinning || (credits < totalBet && freeSpinsRemaining === 0)) {
+                    if (autoplayCount > 0) {
+                        autoplayCount = 0;
+                        updateDisplays();
+                        setControls(true);
+                    }
+                    return;
+                }
+
+                isSpinning = true;
+                setControls(false);
+                domElements.winDisplay.textContent = 0;
+                currentWin = 0;
+                clearPaylines();
+                document.querySelectorAll('.symbol.win, .symbol.jackpot-win').forEach(s => s.classList.remove('win', 'jackpot-win'));
+                paylineMarkers.forEach(m => m.classList.remove('highlight'));
+
+                if (freeSpinsRemaining > 0) {
+                    freeSpinsRemaining--;
+                } else {
+                    credits -= totalBet;
+                    jackpot += totalBet * 0.005;
+                }
+                
+                playSound(sounds.spin);
+                updateDisplays();
+                saveState();
+
+                const spinPromises = reelSymbols.map((reel, reelIndex) => {
+                    const reelElement = reel[0].parentElement;
+                    return new Promise(resolve => {
+                        reelElement.classList.add('is-spinning');
+                        const baseDuration = isTurbo ? 100 : 1000;
+                        const reelDelay = isTurbo ? 50 : 300;
+                        const spinDuration = baseDuration + reelIndex * reelDelay;
+                        const interval = setInterval(() => {
+                            reel.forEach(symbol => setRandomSymbol(symbol));
+                        }, 80);
+
+                        setTimeout(() => {
+                            clearInterval(interval);
+                            reelElement.classList.remove('is-spinning');
+                            reel.forEach(symbol => setRandomSymbol(symbol));
+                            resolve();
+                        }, spinDuration);
+                    });
+                });
+
+                await Promise.all(spinPromises);
+
+                const winResult = checkWin();
+                let bigWinOccurred = false;
+                let bonusTriggered = false;
+
+                if (winResult.jackpotWon) {
+                    await handleJackpotWin(winResult.jackpotLine);
+                    bigWinOccurred = true;
+                }
+                
+                if (winResult.bonusTrigger) {
+                    bonusTriggered = true;
+                    if (domElements.autoplayStopOnBonus.checked) {
+                        autoplayCount = 0;
+                    }
+                    await startBonusGame();
+                }
+
+                if (winResult.totalWin > 0) {
+                    credits += winResult.totalWin;
+                    currentWin = winResult.totalWin;
+                    animateWinAmount(0, currentWin, 1000);
+                    playSound(sounds.win, 'G5', '4n');
+
+                    if (currentWin >= totalBet * BIG_WIN_MULTIPLIER) {
+                        bigWinOccurred = true;
+                        if (domElements.autoplayStopOnBigWin.checked) {
+                            autoplayCount = 0;
+                        }
+                        await showBigWin(currentWin);
+                    }
+
+                    winResult.winningLines.forEach(lineInfo => {
+                        drawPayline(lineInfo.lineIndex, lineInfo.count);
+                        paylineMarkers[lineInfo.lineIndex].classList.add('highlight');
+                    });
+                    winResult.winningCells.forEach(cell => cell.classList.add('win'));
+
+                    await new Promise(r => setTimeout(r, isTurbo ? 500 : 2000));
+
+                    if (!bonusTriggered && freeSpinsRemaining === 0 && autoplayCount === 0 && !winResult.jackpotWon) {
+                        await startGamble();
+                    }
+                }
+                
+                updateDisplays();
+                saveState();
+                
+                clearPaylines();
+                document.querySelectorAll('.symbol.win, .symbol.jackpot-win').forEach(s => s.classList.remove('win', 'jackpot-win'));
+                paylineMarkers.forEach(m => m.classList.remove('highlight'));
+                
+                isSpinning = false;
+                
+                if (autoplayCount > 0) {
+                    autoplayCount = (autoplayCount === Infinity) ? Infinity : autoplayCount - 1;
+                    if (autoplayCount > 0) {
+                        setTimeout(handleSpin, 1000);
+                    } else {
+                        setControls(true);
+                        updateDisplays();
+                    }
+                } else {
+                    setControls(true);
+                }
+            }
+
+            function setControls(enabled) {
+                const totalBet = betAmount * activeLines;
+                const canAfford = credits >= totalBet;
+
+                if (autoplayCount > 0) {
+                    domElements.spinButton.disabled = false;
+                } else {
+                    domElements.spinButton.disabled = !enabled || (!canAfford && freeSpinsRemaining === 0);
+                }
+                
+                if (!canAfford && freeSpinsRemaining === 0 && autoplayCount === 0) {
+                     domElements.spinButton.textContent = "Credit不足";
+                }
+
+                const canChangeSettings = enabled && freeSpinsRemaining === 0 && autoplayCount === 0;
+                domElements.decreaseBetBtn.disabled = !canChangeSettings;
+                domElements.increaseBetBtn.disabled = !canChangeSettings;
+                domElements.decreaseLinesBtn.disabled = !canChangeSettings;
+                domElements.increaseLinesBtn.disabled = !canChangeSettings;
+                domElements.paytableButton.disabled = !enabled || isSpinning;
+                domElements.autoplayButton.disabled = !canChangeSettings || !canAfford;
+                domElements.turboButton.disabled = !enabled || isSpinning;
+            }
+
+            function checkWin() {
+                let totalWin = 0;
+                let bonusTrigger = false;
+                let jackpotWon = false;
+                let jackpotLine = null;
+                const winningCells = new Set();
+                const winningLines = [];
+
+                const allSymbols = reelSymbols.flat();
+                const scatterSymbols = allSymbols.filter(s => s.dataset.symbol === SCATTER_SYMBOL);
+                if (scatterSymbols.length >= 3) {
+                    freeSpinsRemaining += FREE_SPINS_AWARD;
+                    scatterSymbols.forEach(s => winningCells.add(s));
+                    playSound(sounds.bonus, 'A5', '2n');
+                }
+
+                for (let lineIndex = 0; lineIndex < activeLines; lineIndex++) {
+                    const line = PAYLINES[lineIndex];
+                    const lineSymbols = line.map((row, reel) => reelSymbols[reel][row]);
+                    const lineSymbolKeys = lineSymbols.map(s => s.dataset.symbol);
+
+                    if (lineSymbolKeys.every(key => key === WILD_SYMBOL)) {
+                        jackpotWon = true;
+                        jackpotLine = { lineIndex, count: 5 };
+                        lineSymbols.forEach(cell => winningCells.add(cell));
+                        continue;
+                    }
+
+                    let firstSymbolKey = lineSymbolKeys[0];
+                    if (firstSymbolKey === SCATTER_SYMBOL) continue;
+
+                    let consecutiveCount = 0;
+
+                    if (firstSymbolKey === WILD_SYMBOL) {
+                        for (let i = 1; i < lineSymbolKeys.length; i++) {
+                            if (lineSymbolKeys[i] !== WILD_SYMBOL && lineSymbolKeys[i] !== SCATTER_SYMBOL) {
+                                firstSymbolKey = lineSymbolKeys[i];
+                                break;
+                            }
+                        }
+                    }
+                    
+                    if (firstSymbolKey === WILD_SYMBOL) {
+                         firstSymbolKey = WILD_SYMBOL;
+                    }
+
+                    for (let i = 0; i < lineSymbolKeys.length; i++) {
+                        if (lineSymbolKeys[i] === firstSymbolKey || lineSymbolKeys[i] === WILD_SYMBOL) {
+                            consecutiveCount++;
+                        } else {
+                            break;
+                        }
+                    }
+
+                    if (consecutiveCount >= 3) {
+                        if (firstSymbolKey === BONUS_SYMBOL) bonusTrigger = true;
+                        
+                        const payoutData = currentTheme.payouts[firstSymbolKey];
+                        if (payoutData && payoutData[consecutiveCount]) {
+                            totalWin += payoutData[consecutiveCount] * betAmount;
+                            winningLines.push({ lineIndex: lineIndex, count: consecutiveCount });
+                            for (let i = 0; i < consecutiveCount; i++) {
+                                winningCells.add(lineSymbols[i]);
+                            }
+                        }
+                    }
+                }
+
+                return { totalWin, winningLines, winningCells, bonusTrigger, jackpotWon, jackpotLine };
+            }
+
+            async function handleJackpotWin(jackpotLine) {
+                const jackpotAmount = Math.floor(jackpot);
+                credits += jackpotAmount;
+                jackpot = 10000;
+
+                playSound(sounds.jackpot, ["C4", "E4", "G4", "C5"], "1n");
+                
+                const line = PAYLINES[jackpotLine.lineIndex];
+                const cells = line.map((row, reel) => reelSymbols[reel][row]);
+                cells.forEach(cell => cell.classList.add('jackpot-win'));
+                drawPayline(jackpotLine.lineIndex, 5);
+                paylineMarkers[jackpotLine.lineIndex].classList.add('highlight');
+
+                await showBigWin(`JACKPOT! ${jackpotAmount.toLocaleString()}`);
+                saveState();
+            }
+            
+            async function showBigWin(amount) {
+                 playSound(sounds.bigWin, ["C5", "E5", "G5", "C6"], "1n");
+                 const text = typeof amount === 'string' ? amount : `大獎! ${amount.toLocaleString()}`;
+                 domElements.bigWinText.textContent = text;
+                 domElements.bigWinDisplay.classList.add('visible');
+                 await new Promise(r => setTimeout(r, 3000));
+                 domElements.bigWinDisplay.classList.remove('visible');
+            }
+
+            function buildPaytable() {
+                domElements.paytableGrid.innerHTML = '';
+
+                const allPayoutKeys = Object.keys(currentTheme.payouts);
+                const letterSymbols = ['A', 'K', 'Q', 'J'];
+                const pictureSymbols = allPayoutKeys.filter(s => !letterSymbols.includes(s));
+
+                const specialSymbolsForTable = [currentTheme.wild, currentTheme.scatter, currentTheme.bonus].filter(s => s);
+
+                const pictureSymbolsForTable = pictureSymbols
+                    .filter(s => !specialSymbolsForTable.includes(s))
+                    .sort((a, b) => currentTheme.payouts[b][5] - currentTheme.payouts[a][5]);
+
+                const symbolOrder = [
+                    ...specialSymbolsForTable,
+                    ...pictureSymbolsForTable,
+                    ...letterSymbols
+                ];
+
+                symbolOrder.forEach(key => {
+                    if (!key || !currentTheme.symbols[key]) return;
+
+                    const payouts = currentTheme.payouts[key];
+                    let description = '';
+                    if (key === WILD_SYMBOL) description = `<p><b>百搭 (Wild)</b></p><p>可代替除 Scatter/Bonus 外的任何符號。在任何線上連成5個即可贏得 JACKPOT！</p>`;
+                    if (key === SCATTER_SYMBOL) description = `<p><b>散落 (Scatter)</b></p><p>3個或以上即可觸發 ${FREE_SPINS_AWARD} 次免費旋轉。</p>`;
+                    if (key === BONUS_SYMBOL) description += '<p><b>獎金 (Bonus)</b></p><p>在線上出現3個或以上觸發獎金遊戲。</p>';
+
+                    let payoutText = '';
+                    if (payouts) {
+                        payoutText = `<p>5x: <span>${payouts[5]}</span>, 4x: <span>${payouts[4]}</span>, 3x: <span>${payouts[3]}</span></p>`;
+                    }
+
+                    domElements.paytableGrid.innerHTML += `<div class="paytable-symbol">${currentTheme.symbols[key]}</div><div class="paytable-payouts">${description}${payoutText}</div>`;
+                });
+            }
+
+            function showMessage(title, text) {
+                return new Promise(resolve => {
+                    domElements.messageTitle.textContent = title;
+                    domElements.messageText.textContent = text;
+                    domElements.messageModal.classList.add('visible');
+                    domElements.messageOkBtn.onclick = () => {
+                        domElements.messageModal.classList.remove('visible');
+                        resolve();
+                    };
+                });
+            }
+
+            function startAutoplay() {
+                domElements.autoplayModal.classList.add('visible');
+                document.querySelectorAll('.autoplay-option-btn').forEach(btn => {
+                    btn.onclick = () => {
+                        autoplayCount = Number(btn.dataset.count);
+                        domElements.autoplayModal.classList.remove('visible');
+                        handleSpin();
+                    };
+                });
+                document.getElementById('cancel-autoplay').onclick = () => {
+                    domElements.autoplayModal.classList.remove('visible');
+                };
+            }
+
+            function startGamble() {
+                return new Promise(resolve => {
+                    domElements.gambleWinAmount.textContent = currentWin;
+                    domElements.gambleCard.textContent = '?';
+                    domElements.gambleCard.style.color = '#000';
+                    domElements.gambleModal.classList.add('visible');
+
+                    const makeChoice = (choice) => {
+                        const isRed = Math.random() < 0.5;
+                        const cardColor = isRed ? '#c0392b' : '#2c3e50';
+                        const cardSymbol = isRed ? '♥' : '♠';
+                        domElements.gambleCard.style.color = cardColor;
+                        domElements.gambleCard.textContent = cardSymbol;
+
+                        if ((choice === 'red' && isRed) || (choice === 'black' && !isRed)) {
+                            currentWin *= 2;
+                            domElements.gambleWinAmount.textContent = currentWin;
+                            playSound(sounds.win, 'C6');
+                        } else {
+                            currentWin = 0;
+                            domElements.gambleWinAmount.textContent = "輸了!";
+                            playSound(sounds.click, 'C3');
+                            setTimeout(endGamble, 1000);
+                        }
+                    };
+
+                    const endGamble = () => {
+                        credits += currentWin;
+                        currentWin = 0;
+                        domElements.gambleModal.classList.remove('visible');
+                        domElements.gambleRedBtn.onclick = null;
+                        domElements.gambleBlackBtn.onclick = null;
+                        domElements.gambleCollectBtn.onclick = null;
+                        updateDisplays();
+                        saveState();
+                        resolve();
+                    };
+
+                    domElements.gambleRedBtn.onclick = () => makeChoice('red');
+                    domElements.gambleBlackBtn.onclick = () => makeChoice('black');
+                    domElements.gambleCollectBtn.onclick = endGamble;
+                });
+            }
+
+            function startBonusGame() {
+                return new Promise(resolve => {
+                    playSound(sounds.bonus, 'C4', '1n');
+                    domElements.bonusModal.classList.add('visible');
+                    let score = 0;
+                    let timeLeft = 15;
+                    domElements.bonusScoreDisplay.textContent = score;
+                    domElements.bonusTimerDisplay.textContent = timeLeft;
+
+                    domElements.bonusGameArea.querySelectorAll('.bonus-fish').forEach(f => f.remove());
+
+                    domElements.bonusGameArea.onmousemove = (e) => {
+                        const rect = domElements.bonusGameArea.getBoundingClientRect();
+                        domElements.bonusScoop.style.left = `${e.clientX - rect.left}px`;
+                        domElements.bonusScoop.style.top = `${e.clientY - rect.top}px`;
+                    };
+
+                    const fishInterval = setInterval(() => {
+                        const fish = document.createElement('div');
+                        fish.className = 'bonus-fish';
+                        fish.innerHTML = FISH_SVGS[Math.floor(Math.random() * FISH_SVGS.length)];
+
+                        const fromLeft = Math.random() > 0.5;
+                        const swimType = Math.random() > 0.5 ? 1 : 2;
+                        const duration = Math.random() * 4 + 8;
+
+                        fish.style.top = `${Math.random() * 80 + 5}%`;
+                        fish.style.animationName = `swim${swimType}${fromLeft ? '' : '-rtl'}`;
+                        fish.style.animationDuration = `${duration}s`;
+                        fish.style.animationTimingFunction = 'linear';
+                        fish.style.animationIterationCount = '1';
+                        fish.style.animationFillMode = 'forwards';
+
+                        domElements.bonusGameArea.appendChild(fish);
+
+                        fish.onclick = () => {
+                            score++;
+                            domElements.bonusScoreDisplay.textContent = score;
+                            playSound(sounds.scoop, 'C3');
+                            fish.remove();
+                        };
+
+                        setTimeout(() => fish.remove(), duration * 1000);
+
+                    }, 700);
+
+                    const timerInterval = setInterval(async () => {
+                        timeLeft--;
+                        domElements.bonusTimerDisplay.textContent = timeLeft;
+                        if (timeLeft <= 0) {
+                            clearInterval(fishInterval);
+                            clearInterval(timerInterval);
+                            const bonusWin = score * betAmount * 5;
+                            credits += bonusWin;
+                            domElements.bonusModal.classList.remove('visible');
+                            await showMessage('遊戲結束!', `你撈到 ${score} 條金魚, 贏得 ${bonusWin} credit!`);
+                            updateDisplays();
+                            saveState();
+                            resolve();
+                        }
+                    }, 1000);
+
+                    domElements.closeBonusButton.onclick = () => {
+                        clearInterval(fishInterval);
+                        clearInterval(timerInterval);
+                        domElements.bonusModal.classList.remove('visible');
+                        resolve();
+                    };
+                });
+            }
+            
+            function applyTheme(themeIndex, playSoundEffect = true) {
+                if (playSoundEffect) {
+                    playSound(sounds.theme, 'G4', '8n');
+                }
+                domElements.body.classList.remove('theme-sengoku', 'theme-egypt');
+                
+                currentThemeIndex = themeIndex;
+                const themeKey = themeKeys[currentThemeIndex];
+                currentTheme = THEMES[themeKey];
+
+                domElements.gameTitle.textContent = currentTheme.name;
+                if (currentTheme.className !== 'default') {
+                    domElements.body.classList.add(currentTheme.className);
+                }
+
+                WILD_SYMBOL = currentTheme.wild;
+                SCATTER_SYMBOL = currentTheme.scatter;
+                BONUS_SYMBOL = currentTheme.bonus;
+
+                init();
+            }
+
+            function switchTheme() {
+                const nextThemeIndex = (currentThemeIndex + 1) % themeKeys.length;
+                applyTheme(nextThemeIndex);
+            }
+            
+            function toggleTurbo() {
+                isTurbo = !isTurbo;
+                domElements.turboButton.classList.toggle('active', isTurbo);
+                playSound(sounds.click, isTurbo ? 'G5' : 'C5');
+            }
+
+            // --- Event Listeners ---
+            domElements.spinButton.addEventListener('click', handleSpin);
+            domElements.decreaseBetBtn.addEventListener('click', () => changeBet(-1));
+            domElements.increaseBetBtn.addEventListener('click', () => changeBet(1));
+            domElements.decreaseLinesBtn.addEventListener('click', () => changeLines(-1));
+            domElements.increaseLinesBtn.addEventListener('click', () => changeLines(1));
+            domElements.autoplayButton.addEventListener('click', startAutoplay);
+            domElements.turboButton.addEventListener('click', toggleTurbo);
+            window.addEventListener('resize', resizeCanvas);
+            domElements.paytableButton.addEventListener('click', () => domElements.paytableModal.classList.add('visible'));
+            domElements.closePaytableButton.addEventListener('click', () => domElements.paytableModal.classList.remove('visible'));
+            domElements.themeSwitcher.addEventListener('click', switchTheme);
+            window.addEventListener('click', (event) => { if (event.target == domElements.paytableModal) { domElements.paytableModal.classList.remove('visible'); } });
+
+            // --- Start Game ---
+            loadState(); // Load saved data first
+            init();      // Then initialize the game with loaded/default data
+        });
+    </script>
+</body>
+</html>
+</body></html>
